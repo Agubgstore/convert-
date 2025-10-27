@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convert Foto/Video ke Link</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 60px;
+      background: #f5f5f5;
+    }
+    h2 { color: #333; }
+    input, button {
+      margin: 10px;
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #link {
+      margin-top: 20px;
+      display: block;
+      color: blue;
+      font-weight: bold;
+      word-break: break-all;
+    }
+    video, img {
+      margin-top: 20px;
+      max-width: 90%;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <h2>Convert Foto / Video ke Link 🌐</h2>
+  <input type="file" id="fileInput" accept="image/*,video/*">
+  <button onclick="upload()">Upload</button>
+
+  <a id="link" target="_blank"></a>
+  <div id="preview"></div>
+
+  <script>
+    async function upload() {
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return alert("Pilih file dulu!");
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", "geberserverv2"); // preset kamu
+
+      const res = await fetch("https://api.cloudinary.com/v1_1/dbjcsovah/auto/upload", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      console.log(data);
+
+      if (data.secure_url) {
+        const link = document.getElementById('link');
+        link.href = data.secure_url;
+        link.textContent = data.secure_url;
+
+        const preview = document.getElementById('preview');
+        if (file.type.startsWith("image/")) {
+          preview.innerHTML = `<img src="${data.secure_url}" alt="preview">`;
+        } else if (file.type.startsWith("video/")) {
+          preview.innerHTML = `<video controls src="${data.secure_url}"></video>`;
+        } else {
+          preview.innerHTML = '';
+        }
+      } else {
+        alert("Upload gagal! Coba cek Cloudinary preset kamu.");
+      }
+    }
+  </script>
+</body>
+</html>
