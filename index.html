@@ -1,75 +1,67 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Convert Media & Deploy ke Vercel</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geber Converter V2</title>
   <style>
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
       background: #0d1117;
       color: #e6edf3;
-      margin: 30px;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 25px;
     }
     h2, h3 { color: #00c2ff; }
-    input, button {
-      margin: 8px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: none;
-      background: #161b22;
-      color: #e6edf3;
-    }
-    button {
-      background: #00c2ff;
-      color: #000;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    button:hover { background: #00e1ff; }
-    #preview img, #preview video {
-      max-width: 90%;
-      margin-top: 10px;
-      border-radius: 8px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    }
-    hr {
-      border: 0;
-      border-top: 1px solid #333;
-      margin: 30px auto;
-      width: 85%;
-    }
-    a { color: #00e1ff; word-break: break-all; }
     .section {
       background: #161b22;
       border-radius: 12px;
       padding: 20px;
       margin: 20px auto;
-      width: 95%;
       max-width: 600px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    input, button {
+      margin: 8px;
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: none;
+      background: #1f242d;
+      color: #e6edf3;
+      width: 80%;
+    }
+    button {
+      background: #00c2ff;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      width: auto;
+    }
+    button:hover { background: #00e1ff; }
+    a { color: #00e1ff; word-break: break-all; }
+    img, video {
+      max-width: 90%;
+      border-radius: 8px;
+      margin-top: 10px;
     }
   </style>
   <script src="token.js"></script>
 </head>
 <body>
-  <h2>🌐 Convert Foto / Video & Deploy HTML ke Vercel</h2>
+  <h2>🌐 GEBER CONVERTER V2</h2>
 
-  <!-- === BAGIAN 1: UPLOAD FOTO / VIDEO === -->
+  <!-- === 1. MEDIA UPLOAD === -->
   <div class="section">
-    <h3>📸 Convert Foto / Video ke Link (Cloudinary)</h3>
+    <h3>📸 Convert Foto / Video ke Link</h3>
     <input type="file" id="mediaFile" accept="image/*,video/*">
     <button onclick="uploadMedia()">Upload</button>
     <div id="mediaResult"></div>
     <div id="preview"></div>
   </div>
 
-  <hr>
-
-  <!-- === BAGIAN 2: DEPLOY HTML KE VERCEL === -->
+  <!-- === 2. DEPLOY HTML KE VERCEL === -->
   <div class="section">
-    <h3>🚀 Deploy File HTML ke Vercel</h3>
+    <h3>🚀 Deploy HTML ke Vercel</h3>
     <input type="file" id="htmlFile" accept=".html"><br>
     <input type="text" id="projectName" placeholder="Nama Project (tanpa spasi)">
     <br>
@@ -77,17 +69,28 @@
     <div id="vercelResult"></div>
   </div>
 
+  <!-- === 3. CONVERT WEB KE APK === -->
+  <div class="section">
+    <h3>📱 Convert Web ke APK</h3>
+    <input type="url" id="webUrl" placeholder="Masukkan URL Web (https://...)"><br>
+    <input type="text" id="apkName" placeholder="Nama Aplikasi (contoh: GeberLight)">
+    <br>
+    <input type="file" id="apkIcon" accept="image/*"><br>
+    <button onclick="convertToAPK()">Convert ke APK</button>
+    <div id="apkResult"></div>
+  </div>
+
   <script>
     // === UPLOAD MEDIA KE CLOUDINARY ===
     async function uploadMedia() {
       const file = document.getElementById('mediaFile').files[0];
       if (!file) return alert("Pilih file dulu!");
+      document.getElementById('mediaResult').innerText = "⏳ Uploading...";
 
       const formData = new FormData();
       formData.append("file", file);
       formData.append("upload_preset", "geberserverv2");
 
-      document.getElementById('mediaResult').innerHTML = "⏳ Uploading...";
       const res = await fetch("https://api.cloudinary.com/v1_1/dbjcsovah/auto/upload", {
         method: "POST",
         body: formData
@@ -100,7 +103,7 @@
         const prev = document.getElementById('preview');
         if (file.type.startsWith("image/"))
           prev.innerHTML = `<img src="${data.secure_url}">`;
-        else if (file.type.startsWith("video/"))
+        else
           prev.innerHTML = `<video controls src="${data.secure_url}"></video>`;
       } else {
         document.getElementById('mediaResult').innerText = "❌ Upload gagal!";
@@ -114,7 +117,7 @@
       const out = document.getElementById('vercelResult');
 
       if (!htmlFile) return alert("Pilih file HTML dulu!");
-      if (!window.VERCEL_TOKEN) return alert("Token tidak ditemukan! Pastikan file token.js ada.");
+      if (!window.VERCEL_TOKEN) return alert("Token tidak ditemukan (cek token.js)!");
       if (!projectName) return alert("Isi nama project dulu!");
 
       const content = await htmlFile.text();
@@ -142,6 +145,63 @@
         out.innerHTML = `✅ <b>Berhasil Deploy!</b><br><a href="${link}" target="_blank">${link}</a>`;
       } else {
         out.innerHTML = `<b>❌ Gagal Deploy:</b><br><pre>${JSON.stringify(data, null, 2)}</pre>`;
+      }
+    }
+
+    // === CONVERT WEB KE APK (CUSTOM NAMA + IKON) ===
+    async function convertToAPK() {
+      const webUrl = document.getElementById('webUrl').value.trim();
+      const apkName = document.getElementById('apkName').value.trim();
+      const iconFile = document.getElementById('apkIcon').files[0];
+      const out = document.getElementById('apkResult');
+
+      if (!webUrl) return alert("Masukkan URL web dulu!");
+      if (!apkName) return alert("Isi nama APK dulu!");
+
+      out.innerHTML = "⏳ Mengupload ikon (jika ada)...";
+
+      let iconUrl = "";
+      if (iconFile) {
+        const iconForm = new FormData();
+        iconForm.append("file", iconFile);
+        iconForm.append("upload_preset", "geberserverv2");
+        const uploadRes = await fetch("https://api.cloudinary.com/v1_1/dbjcsovah/image/upload", {
+          method: "POST",
+          body: iconForm
+        });
+        const iconData = await uploadRes.json();
+        iconUrl = iconData.secure_url;
+      }
+
+      out.innerHTML = "⚙️ Sedang generate APK...";
+
+      const payload = {
+        url: webUrl,
+        manifest: {
+          name: apkName,
+          short_name: apkName,
+          start_url: webUrl,
+          display: "standalone",
+          icons: iconUrl ? [{ src: iconUrl, sizes: "512x512", type: "image/png" }] : [],
+          background_color: "#000000",
+          theme_color: "#000000"
+        }
+      };
+
+      try {
+        const res = await fetch("https://pwabuilder-cloudapk.azurewebsites.net/generateApp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && data.packageUrl) {
+          out.innerHTML = `✅ <b>APK Siap!</b><br><a href="${data.packageUrl}" target="_blank">${data.packageUrl}</a>`;
+        } else {
+          out.innerHTML = "❌ Gagal generate APK (mungkin API limit).";
+        }
+      } catch (e) {
+        out.innerHTML = "❌ Gagal konek ke API generator.";
       }
     }
   </script>
