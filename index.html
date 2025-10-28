@@ -3,62 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Convert Foto/Video ke Link</title>
+  <title>Convert ke Link (Cloudinary + Vercel Aman)</title>
   <style>
     body {
       font-family: Arial, sans-serif;
       text-align: center;
-      margin-top: 60px;
-      background: #f5f5f5;
+      background: #111;
+      color: #eee;
+      margin-top: 40px;
     }
-    h2 { color: #333; }
+    h2, h3 { color: #00c2ff; }
     input, button {
       margin: 10px;
       padding: 10px 15px;
       border-radius: 8px;
-      border: 1px solid #ccc;
-      font-size: 15px;
+      border: 1px solid #333;
+      background: #222;
+      color: #eee;
     }
     button {
-      background-color: #007bff;
-      color: white;
-      border: none;
+      background-color: #00c2ff;
+      color: #000;
       cursor: pointer;
-    }
-    button:hover {
-      background-color: #0056b3;
-    }
-    #link {
-      margin-top: 20px;
-      display: block;
-      color: blue;
+      border: none;
       font-weight: bold;
-      word-break: break-all;
     }
+    button:hover { background-color: #00e1ff; }
+    a { color: #00ffea; }
+    #link, #vercelLink { display: block; margin-top: 20px; word-break: break-all; }
+    #preview { margin-top: 20px; }
     video, img {
-      margin-top: 20px;
       max-width: 90%;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
     }
+    hr { border: 0; border-top: 1px solid #333; margin: 30px auto; width: 90%; }
   </style>
 </head>
 <body>
-  <h2>Convert Foto / Video ke Link 🌐</h2>
-  <input type="file" id="fileInput" accept="image/*,video/*">
-  <button onclick="upload()">Upload</button>
+  <h2>Convert Foto / Video / HTML ke Link 🌐</h2>
 
+  <h3>Upload Foto / Video (Cloudinary)</h3>
+  <input type="file" id="fileInput" accept="image/*,video/*">
+  <button onclick="uploadCloudinary()">Upload</button>
   <a id="link" target="_blank"></a>
   <div id="preview"></div>
 
+  <hr>
+
+  <h3>Upload HTML ke Vercel</h3>
+  <input type="file" id="htmlFile" accept=".html">
+  <button onclick="uploadVercel()">Deploy ke Vercel</button>
+  <a id="vercelLink" target="_blank"></a>
+
   <script>
-    async function upload() {
+    // === UPLOAD CLOUDINARY ===
+    async function uploadCloudinary() {
       const file = document.getElementById('fileInput').files[0];
       if (!file) return alert("Pilih file dulu!");
 
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("upload_preset", "geberserverv2"); // preset kamu
+      formData.append("upload_preset", "geberserverv2");
 
       const res = await fetch("https://api.cloudinary.com/v1_1/dbjcsovah/auto/upload", {
         method: "POST",
@@ -66,23 +72,55 @@
       });
 
       const data = await res.json();
-      console.log(data);
-
       if (data.secure_url) {
-        const link = document.getElementById('link');
-        link.href = data.secure_url;
-        link.textContent = data.secure_url;
-
+        document.getElementById('link').href = data.secure_url;
+        document.getElementById('link').textContent = data.secure_url;
         const preview = document.getElementById('preview');
-        if (file.type.startsWith("image/")) {
-          preview.innerHTML = `<img src="${data.secure_url}" alt="preview">`;
-        } else if (file.type.startsWith("video/")) {
+        if (file.type.startsWith("image/"))
+          preview.innerHTML = `<img src="${data.secure_url}">`;
+        else if (file.type.startsWith("video/"))
           preview.innerHTML = `<video controls src="${data.secure_url}"></video>`;
-        } else {
-          preview.innerHTML = '';
-        }
       } else {
-        alert("Upload gagal! Coba cek Cloudinary preset kamu.");
+        alert("Upload gagal ke Cloudinary!");
+      }
+    }
+
+    // === UPLOAD HTML KE VERCEL (AMAN) ===
+    async function uploadVercel() {
+      const htmlFile = document.getElementById('htmlFile').files[0];
+      if (!htmlFile) return alert("Pilih file HTML dulu!");
+
+      // Token diisi manual (tidak disimpan)
+      const token = prompt("Masukkan Vercel Access Token (hanya kamu yang tahu):");
+      if (!token) return alert("Token wajib diisi untuk deploy.");
+
+      const content = await htmlFile.text();
+
+      const payload = {
+        name: "geber-html-upload",
+        files: [
+          { file: "index.html", data: content }
+        ],
+        projectSettings: { framework: null }
+      };
+
+      const res = await fetch("https://api.vercel.com/v13/deployments", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        const link = "https://" + data.url;
+        document.getElementById('vercelLink').href = link;
+        document.getElementById('vercelLink').textContent = link;
+        alert("✅ Berhasil di-deploy ke Vercel!");
+      } else {
+        alert("Gagal deploy ke Vercel:\n" + JSON.stringify(data, null, 2));
       }
     }
   </script>
